@@ -1,12 +1,9 @@
-use std::io::Write;
-use std::sync::Mutex;
+use std::{io::Write, sync::Mutex};
 
 use log::{LevelFilter, Log, Metadata, Record, SetLoggerError, set_boxed_logger, set_max_level};
 
-use crate::common::get_env_log;
-use crate::{Config, RotatingFile, SharedLogger};
-
 use super::logging::try_log;
+use crate::{Config, RotatingFile, SharedLogger, common::get_env_log};
 
 pub struct WriteLogger<W: Write + Send + 'static> {
     level: LevelFilter,

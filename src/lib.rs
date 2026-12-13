@@ -2,10 +2,12 @@
 pub use log::{Level, LevelFilter, Log};
 pub use termcolor::{Color, ColorChoice};
 
-pub use self::config::{Config, ConfigBuilder, FormatItem, FormatText, TimeFormat, format_description};
-pub use self::loggers::{CombinedLogger, SimpleLogger, TermLogger, TerminalMode, WriteLogger};
-pub use self::rotating_file::{Naming, RotatingFile, RotationConfig, RotationPeriod, RotationType, TimeZone};
-pub use self::setup::{ActiveOutputs, CombinedLoggerBuilder, InitError};
+pub use self::{
+    config::{Config, ConfigBuilder, FormatItem, FormatText, TimeFormat, format_description},
+    loggers::{CombinedLogger, SimpleLogger, TermLogger, TerminalMode, WriteLogger},
+    rotating_file::{Naming, RotatingFile, RotationConfig, RotationPeriod, RotationType, TimeZone},
+    setup::{ActiveOutputs, CombinedLoggerBuilder, InitError},
+};
 
 mod common;
 mod config;

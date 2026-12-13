@@ -1,5 +1,6 @@
-use log::LevelFilter;
 use std::env;
+
+use log::LevelFilter;
 
 pub fn get_env_log() -> Option<LevelFilter> {
     match env::var("RUST_LOG").ok()?.to_lowercase().as_str() {

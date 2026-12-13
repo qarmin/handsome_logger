@@ -1,11 +1,12 @@
 use core::fmt::{Debug, Formatter};
+use std::{
+    io::{Error, Write},
+    sync::Arc,
+};
+
 use log::{LevelFilter, Record};
-use std::io::{Error, Write};
-use std::sync::Arc;
 use termcolor::{BufferedStandardStream, Color, ColorSpec};
-pub use time::UtcOffset;
-pub use time::format_description::FormatItem;
-pub use time::macros::format_description;
+pub use time::{UtcOffset, format_description::FormatItem, macros::format_description};
 
 const LEVEL_NUMBER: usize = 6;
 
@@ -84,7 +85,7 @@ pub enum FormatText {
 }
 
 impl FormatText {
-    pub fn get(&self) -> &'static str {
+    pub fn get(self) -> &'static str {
         match self {
             Self::MessageOnly => "[_msg]",
             Self::MessageOnlyC => "[_color_start][_msg][_color_end]",
@@ -95,30 +96,51 @@ impl FormatText {
             Self::Default => "[_time] [[_level]] [_module]: [_msg]",
             Self::DefaultC => "[_time] [_color_start][[_level]][_color_end] [_module]: [_msg]",
             Self::DefaultWithFileName => "[_time] [[_level]] [[_module]] [_file_name]:[_line] - [_msg]",
-            Self::DefaultWithFileNameC => "[_time] [_color_start][[_level]][_color_end] [[_module]] [_file_name]:[_line] - [_msg]",
+            Self::DefaultWithFileNameC => {
+                "[_time] [_color_start][[_level]][_color_end] [[_module]] [_file_name]:[_line] - [_msg]"
+            }
             Self::DefaultWithThread => "[_time] [[_level]] [[_module]] ([_thread_id]) - [_msg]",
-            Self::DefaultWithThreadC => "[_time] [_color_start][[_level]][_color_end] ([_thread_id]) [[_module]] - [_msg]",
-            Self::DefaultWithThreadFile => "[_time] [[_level]] [[_module]] ([_thread_id]) [_file_name]:[_line] - [_msg]",
-            Self::DefaultWithThreadFileC => "[_time] [_color_start][[_level]][_color_end] ([_thread_id]) [[_module]] [_file_name]:[_line] - [_msg]",
+            Self::DefaultWithThreadC => {
+                "[_time] [_color_start][[_level]][_color_end] ([_thread_id]) [[_module]] - [_msg]"
+            }
+            Self::DefaultWithThreadFile => {
+                "[_time] [[_level]] [[_module]] ([_thread_id]) [_file_name]:[_line] - [_msg]"
+            }
+            Self::DefaultWithThreadFileC => {
+                "[_time] [_color_start][[_level]][_color_end] ([_thread_id]) [[_module]] [_file_name]:[_line] - [_msg]"
+            }
         }
     }
 }
 
 fn module_matches(module_path: &str, name: &str) -> bool {
-    module_path.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
+    module_path
+        .strip_prefix(name)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
 }
 
 impl Config {
     pub(crate) fn is_record_allowed(&self, record: &Record) -> bool {
         if let Some(module_path) = record.module_path() {
-            if self.ignored_modules.iter().any(|name| module_matches(module_path, name)) {
+            if self
+                .ignored_modules
+                .iter()
+                .any(|name| module_matches(module_path, name))
+            {
                 return false;
             }
-            if !self.allowed_modules.is_empty() && !self.allowed_modules.iter().any(|name| module_matches(module_path, name)) {
+            if !self.allowed_modules.is_empty()
+                && !self
+                    .allowed_modules
+                    .iter()
+                    .any(|name| module_matches(module_path, name))
+            {
                 return false;
             }
         }
-        self.message_filtering.as_ref().is_none_or(|message_filtering| message_filtering(record))
+        self.message_filtering
+            .as_ref()
+            .is_none_or(|message_filtering| message_filtering(record))
     }
 
     /// Internal function to calculate all required data from user input
@@ -131,7 +153,10 @@ impl Config {
     /// Creating `ColorSpec` from user colors
     fn calculate_colors(&mut self) {
         for (idx, color_spec) in self.compiled_colors.iter_mut().enumerate() {
-            *color_spec = ColorSpec::new().set_bg(self.background_color[idx]).set_fg(self.colored_text_color[idx]).clone();
+            *color_spec = ColorSpec::new()
+                .set_bg(self.background_color[idx])
+                .set_fg(self.colored_text_color[idx])
+                .clone();
         }
     }
 
@@ -243,7 +268,11 @@ impl ConfigBuilder {
     /// If level is none, it will set all levels
     /// If level is some, it will set only that level
     /// Background color is used only if `enabled_colors` is true
-    pub fn set_colored_text_color(&mut self, colored_text_color: Option<Color>, level: Option<LevelFilter>) -> &mut Self {
+    pub fn set_colored_text_color(
+        &mut self,
+        colored_text_color: Option<Color>,
+        level: Option<LevelFilter>,
+    ) -> &mut Self {
         if let Some(level) = level {
             self.0.colored_text_color[level as usize] = colored_text_color;
         } else {
@@ -420,7 +449,7 @@ impl ConfigBuilder {
     }
 
     /// Builds the config
-    pub fn build(&mut self) -> Config {
+    pub fn build(&self) -> Config {
         self.0.clone()
     }
 }
@@ -454,7 +483,14 @@ impl Default for Config {
             background_color: [None, None, None, None, None, None],
             enabled_colors: true,
             format_text: [FormatText::DefaultC.get(); LEVEL_NUMBER],
-            compiled_colors: [ColorSpec::new(), ColorSpec::new(), ColorSpec::new(), ColorSpec::new(), ColorSpec::new(), ColorSpec::new()],
+            compiled_colors: [
+                ColorSpec::new(),
+                ColorSpec::new(),
+                ColorSpec::new(),
+                ColorSpec::new(),
+                ColorSpec::new(),
+                ColorSpec::new(),
+            ],
             message_filtering: None,
             allowed_modules: Vec::new(),
             ignored_modules: Vec::new(),
@@ -560,7 +596,10 @@ mod tests {
 
     #[test]
     fn ignored_modules_win_over_allowed() {
-        let config = ConfigBuilder::new().set_allowed_modules(&["app"]).set_ignored_modules(&["app::noisy"]).build();
+        let config = ConfigBuilder::new()
+            .set_allowed_modules(&["app"])
+            .set_ignored_modules(&["app::noisy"])
+            .build();
         assert!(allowed(&config, Some("app::db")));
         assert!(!allowed(&config, Some("app::noisy::deep")));
         assert!(allowed(&ConfigBuilder::new().build(), Some("anything")));
@@ -568,7 +607,10 @@ mod tests {
 
     #[test]
     fn module_lists_combine_with_message_filtering() {
-        let config = ConfigBuilder::new().set_allowed_modules(&["app"]).set_message_filtering(Some(|_: &Record| false)).build();
+        let config = ConfigBuilder::new()
+            .set_allowed_modules(&["app"])
+            .set_message_filtering(Some(|_: &Record| false))
+            .build();
         assert!(!allowed(&config, Some("app")));
     }
 }
