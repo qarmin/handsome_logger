@@ -1,13 +1,17 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
-use std::fs::{self, File};
-use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::{
+    fs::{self, File},
+    io::{self, Write},
+    path::{Path, PathBuf},
+};
 
 use time::UtcOffset;
 
-use self::clock::{Clock, SystemClock};
-use self::files::{free_timestamped_path, list_rotated, open_append, timestamp_suffix, with_suffix};
+use self::{
+    clock::{Clock, SystemClock},
+    files::{free_timestamped_path, list_rotated, open_append, timestamp_suffix, with_suffix},
+};
 use crate::config::ConfigBuilder;
 
 mod clock;
@@ -146,7 +150,9 @@ impl RotationConfig {
 
 impl Default for RotationConfig {
     fn default() -> Self {
-        Self::new(RotationType::Size { max_bytes: 10 * 1024 * 1024 })
+        Self::new(RotationType::Size {
+            max_bytes: 10 * 1024 * 1024,
+        })
     }
 }
 
@@ -221,13 +227,19 @@ impl RotatingFile {
 
     fn period_key_of(&self, unix: i64) -> i64 {
         match self.config.rotation.period() {
-            Some(period) => unix.saturating_add(i64::from(self.offset.whole_seconds())).div_euclid(period.seconds()),
+            Some(period) => unix
+                .saturating_add(i64::from(self.offset.whole_seconds()))
+                .div_euclid(period.seconds()),
             None => 0,
         }
     }
 
     fn rotation_due(&self, now: i64, incoming: u64) -> bool {
-        let size_exceeded = self.config.rotation.max_bytes().is_some_and(|max_bytes| self.size.saturating_add(incoming) > max_bytes);
+        let size_exceeded = self
+            .config
+            .rotation
+            .max_bytes()
+            .is_some_and(|max_bytes| self.size.saturating_add(incoming) > max_bytes);
         let period_elapsed = self.config.rotation.period().is_some() && self.period_key_of(now) != self.period_key;
         self.rotate_pending || size_exceeded || period_elapsed
     }
@@ -310,7 +322,9 @@ impl RotatingFile {
             self.size = file.metadata()?.len();
             self.file = Some(file);
         }
-        self.file.as_mut().ok_or_else(|| io::Error::other("log file is not open"))
+        self.file
+            .as_mut()
+            .ok_or_else(|| io::Error::other("log file is not open"))
     }
 }
 

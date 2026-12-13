@@ -1,13 +1,16 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
-use std::fs;
-use std::io::{ErrorKind, Write};
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::{
+    fs,
+    io::{ErrorKind, Write},
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicI64, Ordering},
+    },
+};
 
-use super::clock::Clock;
-use super::*;
+use super::{clock::Clock, *};
 
 const START: i64 = 1_800_000_000;
 
@@ -31,7 +34,10 @@ impl Clock for TestClock {
 }
 
 fn test_dir(name: &str) -> PathBuf {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tmp").join("rotating_file_tests").join(name);
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tmp")
+        .join("rotating_file_tests")
+        .join(name);
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
@@ -46,7 +52,10 @@ fn open(path: &Path, config: RotationConfig, clock: &TestClock) -> RotatingFile 
 }
 
 fn file_names(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(dir).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
     names.sort();
     names
 }
@@ -64,14 +73,21 @@ fn size_rotation_with_timestamp_names() {
     let names = file_names(&dir);
     assert_eq!(names, ["app.log", "app.log.20270115T080000"]);
     assert_eq!(fs::read_to_string(&path).unwrap(), "bbbbbb\n");
-    assert_eq!(fs::read_to_string(dir.join("app.log.20270115T080000")).unwrap(), "aaaaaa\n");
+    assert_eq!(
+        fs::read_to_string(dir.join("app.log.20270115T080000")).unwrap(),
+        "aaaaaa\n"
+    );
 }
 
 #[test]
 fn timestamp_collision_adds_counter() {
     let dir = test_dir("collision");
     let clock = TestClock::new(START);
-    let mut file = open(&dir.join("app.log"), utc(RotationType::Size { max_bytes: 5 }).keep_all(), &clock);
+    let mut file = open(
+        &dir.join("app.log"),
+        utc(RotationType::Size { max_bytes: 5 }).keep_all(),
+        &clock,
+    );
 
     for _ in 0..4 {
         file.write_all(b"1234\n").unwrap();
@@ -79,7 +95,12 @@ fn timestamp_collision_adds_counter() {
 
     assert_eq!(
         file_names(&dir),
-        ["app.log", "app.log.20270115T080000", "app.log.20270115T080000.1", "app.log.20270115T080000.2"]
+        [
+            "app.log",
+            "app.log.20270115T080000",
+            "app.log.20270115T080000.1",
+            "app.log.20270115T080000.2"
+        ]
     );
 }
 
@@ -100,15 +121,25 @@ fn message_bigger_than_limit_is_written_whole() {
 fn max_files_removes_oldest_timestamped() {
     let dir = test_dir("retention_timestamp");
     let clock = TestClock::new(START);
-    let mut file = open(&dir.join("app.log"), utc(RotationType::Size { max_bytes: 5 }).max_files(2), &clock);
+    let mut file = open(
+        &dir.join("app.log"),
+        utc(RotationType::Size { max_bytes: 5 }).max_files(2),
+        &clock,
+    );
 
     for index in 0..5 {
         file.write_all(format!("{index}234\n").as_bytes()).unwrap();
         clock.advance(1);
     }
 
-    assert_eq!(file_names(&dir), ["app.log", "app.log.20270115T080003", "app.log.20270115T080004"]);
-    assert_eq!(fs::read_to_string(dir.join("app.log.20270115T080004")).unwrap(), "3234\n");
+    assert_eq!(
+        file_names(&dir),
+        ["app.log", "app.log.20270115T080003", "app.log.20270115T080004"]
+    );
+    assert_eq!(
+        fs::read_to_string(dir.join("app.log.20270115T080004")).unwrap(),
+        "3234\n"
+    );
 }
 
 #[test]
@@ -116,7 +147,9 @@ fn numbered_naming_shifts_and_limits_files() {
     let dir = test_dir("numbered");
     let path = dir.join("app.log");
     let clock = TestClock::new(START);
-    let config = utc(RotationType::Size { max_bytes: 5 }).naming(Naming::Numbered).max_files(2);
+    let config = utc(RotationType::Size { max_bytes: 5 })
+        .naming(Naming::Numbered)
+        .max_files(2);
     let mut file = open(&path, config, &clock);
 
     for index in 0..5 {
@@ -132,12 +165,22 @@ fn numbered_naming_shifts_and_limits_files() {
 #[test]
 fn only_matching_files_are_removed() {
     let dir = test_dir("foreign_files");
-    for name in ["app.log.bak", "app.log.old.1", "app.log.123", "other.log.20270101T000000", "app.log.2027T1"] {
+    for name in [
+        "app.log.bak",
+        "app.log.old.1",
+        "app.log.123",
+        "other.log.20270101T000000",
+        "app.log.2027T1",
+    ] {
         fs::write(dir.join(name), "keep").unwrap();
     }
     fs::create_dir(dir.join("app.log.20270101T000000")).unwrap();
     let clock = TestClock::new(START);
-    let mut file = open(&dir.join("app.log"), utc(RotationType::Size { max_bytes: 5 }).max_files(1), &clock);
+    let mut file = open(
+        &dir.join("app.log"),
+        utc(RotationType::Size { max_bytes: 5 }).max_files(1),
+        &clock,
+    );
 
     for index in 0..4 {
         file.write_all(format!("{index}234\n").as_bytes()).unwrap();
@@ -165,7 +208,13 @@ fn daily_rotation_after_midnight_only() {
     let path = dir.join("app.log");
     let midnight = START - START.rem_euclid(86400);
     let clock = TestClock::new(midnight + 3600);
-    let mut file = open(&path, utc(RotationType::Time { period: RotationPeriod::Daily }), &clock);
+    let mut file = open(
+        &path,
+        utc(RotationType::Time {
+            period: RotationPeriod::Daily,
+        }),
+        &clock,
+    );
 
     file.write_all(b"one\n").unwrap();
     clock.advance(20 * 3600);
@@ -206,7 +255,10 @@ fn empty_file_is_not_rotated() {
     let clock = TestClock::new(START);
     let mut file = open(
         &dir.join("app.log"),
-        utc(RotationType::Time { period: RotationPeriod::Hourly }).rotate_on_startup(true),
+        utc(RotationType::Time {
+            period: RotationPeriod::Hourly,
+        })
+        .rotate_on_startup(true),
         &clock,
     );
 
@@ -243,7 +295,10 @@ fn rotate_on_startup_moves_existing_content() {
     file.write_all(b"new\n").unwrap();
 
     assert_eq!(fs::read_to_string(&path).unwrap(), "new\n");
-    assert_eq!(fs::read_to_string(dir.join("app.log.20270115T080000")).unwrap(), "old\n");
+    assert_eq!(
+        fs::read_to_string(dir.join("app.log.20270115T080000")).unwrap(),
+        "old\n"
+    );
 }
 
 #[test]
@@ -251,9 +306,21 @@ fn old_file_from_previous_period_is_rotated_at_start() {
     let dir = test_dir("previous_period");
     let path = dir.join("app.log");
     fs::write(&path, "yesterday\n").unwrap();
-    let real_now = i64::try_from(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()).unwrap();
+    let real_now = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs(),
+    )
+    .unwrap();
     let clock = TestClock::new(real_now + 2 * 86400);
-    let mut file = open(&path, utc(RotationType::Time { period: RotationPeriod::Daily }), &clock);
+    let mut file = open(
+        &path,
+        utc(RotationType::Time {
+            period: RotationPeriod::Daily,
+        }),
+        &clock,
+    );
 
     file.write_all(b"today\n").unwrap();
 
@@ -314,7 +381,11 @@ fn failed_rotation_keeps_appending_and_retries_later() {
 
     fs::remove_dir(dir.join("app.log.1")).unwrap();
     file.write_all(b"9999\n").unwrap();
-    assert_eq!(fs::read_to_string(&path).unwrap(), "1234\n5678\n9999\n", "retry is delayed");
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        "1234\n5678\n9999\n",
+        "retry is delayed"
+    );
 
     clock.advance(ROTATION_RETRY_DELAY_SECONDS);
     file.write_all(b"last\n").unwrap();

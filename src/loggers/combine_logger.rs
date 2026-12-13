@@ -1,7 +1,6 @@
 use log::{LevelFilter, Log, Metadata, Record, SetLoggerError, set_boxed_logger, set_max_level};
 
-use crate::common::get_env_log;
-use crate::{Config, SharedLogger};
+use crate::{Config, SharedLogger, common::get_env_log};
 
 pub struct CombinedLogger {
     level: LevelFilter,
@@ -22,6 +21,10 @@ impl CombinedLogger {
     }
 
     #[must_use]
+    #[expect(
+        clippy::unnecessary_box_returns,
+        reason = "public API: the logger is handed to `log::set_boxed_logger`"
+    )]
     pub fn new(logger: Vec<Box<dyn SharedLogger>>) -> Box<Self> {
         let mut log_level = LevelFilter::Off;
         for log in &logger {
@@ -31,7 +34,10 @@ impl CombinedLogger {
         }
         let log_level = get_env_log().unwrap_or(log_level);
 
-        Box::new(Self { level: log_level, logger })
+        Box::new(Self {
+            level: log_level,
+            logger,
+        })
     }
 }
 

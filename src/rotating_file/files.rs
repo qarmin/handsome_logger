@@ -1,9 +1,10 @@
-use std::fs::{self, File, OpenOptions};
-use std::io;
-use std::path::{Path, PathBuf};
+use std::{
+    fs::{self, File, OpenOptions},
+    io,
+    path::{Path, PathBuf},
+};
 
-use time::macros::format_description;
-use time::{OffsetDateTime, UtcOffset};
+use time::{OffsetDateTime, UtcOffset, macros::format_description};
 
 use super::Naming;
 
@@ -45,7 +46,10 @@ pub(super) fn free_timestamped_path(path: &Path, stamp: &str) -> io::Result<Path
             return Ok(candidate);
         }
     }
-    Err(io::Error::new(io::ErrorKind::AlreadyExists, "no free name for rotated log file"))
+    Err(io::Error::new(
+        io::ErrorKind::AlreadyExists,
+        "no free name for rotated log file",
+    ))
 }
 
 /// Rotated files of `path` created with the given naming, oldest first

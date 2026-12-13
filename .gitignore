@@ -5,3 +5,4 @@ Cargo.lock
 *.log.*
 .idea/
 tmp/
+core.[0-9]*

@@ -1,12 +1,12 @@
-use std::io::{stderr, stdout};
-use std::sync::Mutex;
+use std::{
+    io::{stderr, stdout},
+    sync::Mutex,
+};
 
 use log::{Level, LevelFilter, Log, Metadata, Record, SetLoggerError, set_boxed_logger, set_max_level};
 
-use crate::{Config, SharedLogger};
-
 use super::logging::try_log;
-use crate::common::get_env_log;
+use crate::{Config, SharedLogger, common::get_env_log};
 
 pub struct SimpleLogger {
     level: LevelFilter,

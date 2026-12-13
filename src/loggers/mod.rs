@@ -1,7 +1,9 @@
-pub use self::combine_logger::CombinedLogger;
-pub use self::simple_logger::SimpleLogger;
-pub use self::term_logger::{TermLogger, TerminalMode};
-pub use self::write_logger::WriteLogger;
+pub use self::{
+    combine_logger::CombinedLogger,
+    simple_logger::SimpleLogger,
+    term_logger::{TermLogger, TerminalMode},
+    write_logger::WriteLogger,
+};
 
 mod combine_logger;
 pub mod logging;

@@ -102,3 +102,8 @@ Copyright (c) 2023-2025 Rafał Mikrut
 Copyright (c) 2015-2023 Victor Brekenfeld and contributors(for full list
 see https://github.com/Drakulix/simplelog.rs/graphs/contributors)
 
+## Documentation
+
+- [`docs/DECISIONS.md`](docs/DECISIONS.md)
+- [`docs/TODO.md`](docs/TODO.md)
+- [`docs/BEST_PRACTICES.md`](docs/BEST_PRACTICES.md)

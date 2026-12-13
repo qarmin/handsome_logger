@@ -1,11 +1,15 @@
-use std::fmt::{Display, Formatter};
-use std::io;
-use std::path::PathBuf;
+use std::{
+    fmt::{Display, Formatter},
+    io,
+    path::PathBuf,
+};
 
 use log::SetLoggerError;
 use termcolor::ColorChoice;
 
-use crate::{CombinedLogger, Config, RotatingFile, RotationConfig, SharedLogger, TermLogger, TerminalMode, WriteLogger};
+use crate::{
+    CombinedLogger, Config, RotatingFile, RotationConfig, SharedLogger, TermLogger, TerminalMode, WriteLogger,
+};
 
 #[derive(Debug)]
 pub enum InitError {
@@ -82,7 +86,11 @@ impl CombinedLoggerBuilder {
 
     #[must_use]
     pub fn terminal_with(mut self, config: Config, mode: TerminalMode, color_choice: ColorChoice) -> Self {
-        self.terminal = Some(TerminalSetup { config, mode, color_choice });
+        self.terminal = Some(TerminalSetup {
+            config,
+            mode,
+            color_choice,
+        });
         self
     }
 
@@ -131,7 +139,10 @@ impl CombinedLoggerBuilder {
 
         let has_terminal = terminal.is_some();
         if let Some(terminal) = terminal {
-            loggers.insert(0, TermLogger::new(terminal.config, terminal.mode, terminal.color_choice));
+            loggers.insert(
+                0,
+                TermLogger::new(terminal.config, terminal.mode, terminal.color_choice),
+            );
         }
 
         CombinedLogger::init(loggers)?;
